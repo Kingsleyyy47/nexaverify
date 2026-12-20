@@ -3,7 +3,7 @@ import ShopCheckoutRecovery from "@/components/ShopCheckoutRecovery";
 import ProductTemplateManager from "@/components/ProductTemplateManager";
 
 export default async function AdminDigitalTemplatesPage() {
- const {profile}=await getSessionProfile();if(!isAdmin(profile))return <div><h1>Verify administrator access</h1><a className="btn-primary" href="/admin-mfa">Verify authenticator</a></div>;
+ const {profile}=await getSessionProfile();if(!isAdmin(profile))return <div><h1>Administrator access required</h1><a className="btn-primary" href="/login">Sign in</a></div>;
   return (
     <div className="space-y-7">
       <div>
