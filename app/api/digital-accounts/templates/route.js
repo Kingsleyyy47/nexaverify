@@ -1,7 +1,8 @@
 import { fetchAllRows } from "@/lib/supabase/fetchAllRows";
-import { NextResponse } from "next/server";
+import { CustomerResponse as NextResponse } from "@/lib/customer-response";
 import { getSessionProfile, isAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { digitalAvailability } from "@/lib/digital-availability";
 
 // Public (any signed-in customer) catalog — either one category
 // (?categoryId=...) or, when that param is omitted/"all", every category at
@@ -76,8 +77,9 @@ export async function GET(request) {
     }
   }
 
+  const availability=await digitalAvailability(admin,templates,stockCountByTemplate);
   const withStock = (templates || [])
-    .map((t) => ({ ...t, availableCount: stockCountByTemplate[t.id] || 0 }))
+    .map((t) => ({ ...t, ...availability[t.id] }))
     .sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));
 
   return NextResponse.json({ templates: withStock });

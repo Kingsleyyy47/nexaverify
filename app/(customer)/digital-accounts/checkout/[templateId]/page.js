@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getSessionProfile, isAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import DigitalAccountsCheckoutForm from "@/components/DigitalAccountsCheckoutForm";
+import { digitalAvailability } from "@/lib/digital-availability";
 
 // Dedicated checkout step for a single Digital Accounts product — Buy Now on
 // the card (DigitalAccountsBrowser.js) lands here instead of buying
@@ -50,6 +51,7 @@ export default async function DigitalAccountsCheckoutPage({ params, searchParams
     .eq("status", "available").throwOnError();
 
   const requestedQty = Number(searchParams?.qty);
+  const availability=await digitalAvailability(admin,[template],{[template.id]:availableCount||0});
   const initialQuantity = Number.isInteger(requestedQty) && requestedQty > 0 ? requestedQty : "";
 
   return (
@@ -63,7 +65,7 @@ export default async function DigitalAccountsCheckoutPage({ params, searchParams
           logoUrl: category?.logo_url || "",
           logoUrlDark: category?.logo_url_dark || "",
           priceNgn: Number(template.price_ngn),
-          availableCount: availableCount || 0,
+          ...availability[template.id],
           walletBalanceNgn: Number(profile?.balance || 0),
         }}
         initialQuantity={initialQuantity}

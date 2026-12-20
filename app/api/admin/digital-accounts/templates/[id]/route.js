@@ -1,7 +1,8 @@
-import { readObjectBody } from "@/lib/request-body.mjs";
+import { readObjectBody } from "@/lib/shop-request-body.mjs";
 import { NextResponse } from "next/server";
-import { getSessionProfile, isAdmin } from "@/lib/auth";
+import { getSessionProfile, isAdmin, shopMutationGuard } from "@/lib/shop-release-security";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { supplierProductId } from "@/lib/digital-supplier-config.mjs";
 
 // Accepts whichever fields the caller sends and updates only those — the
 // catalog manager UI always sends the full current row (name/price/
@@ -13,6 +14,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // sending the full state keeps the client's local optimistic state and the
 // server in sync.
 export async function PATCH(request, { params }) {
+  const denied=shopMutationGuard(request);if(denied)return denied;
   params = await params;
   const { profile } = await getSessionProfile();
   if (!isAdmin(profile)) {
@@ -22,6 +24,10 @@ export async function PATCH(request, { params }) {
   const body = await readObjectBody(request);
   if (!body) return NextResponse.json({ error: "Send a valid JSON object." }, { status: 400 });
   const update = {};
+  const updateSupplier=Object.prototype.hasOwnProperty.call(body,"shopviacloneProductId");
+  let supplierId=null;
+  try { if(updateSupplier)supplierId=supplierProductId(body.shopviacloneProductId); }
+  catch { return NextResponse.json({error:"Enter a valid Shopviaclone product ID."},{status:400}); }
 
   if (body.name !== undefined) {
     const trimmed = (body.name || "").trim();
@@ -48,18 +54,12 @@ export async function PATCH(request, { params }) {
     update.archived = Boolean(body.archived);
   }
 
-  if (Object.keys(update).length === 0) {
+  if (Object.keys(update).length === 0 && !updateSupplier) {
     return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
   }
-  update.updated_at = new Date().toISOString();
 
   const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("digital_product_templates")
-    .update(update)
-    .eq("id", params.id)
-    .select()
-    .single();
+  const { data, error } = await admin.rpc("shop_template_save",{p_template_id:params.id,p_changes:update,p_update_supplier:updateSupplier,p_supplier_product_id:supplierId});
 
   if (error) {
     return NextResponse.json({ error: "Could not save changes." }, { status: 400 });
@@ -71,7 +71,8 @@ export async function PATCH(request, { params }) {
 // Cascades its unsold stock (see schema.sql). If any sold credential rows
 // exist, reject hard deletion so customers' past Order Details pages can
 // still show the credentials they bought; use Archive to take it off sale.
-export async function DELETE(_request, { params }) {
+export async function DELETE(request, { params }) {
+  const denied=shopMutationGuard(request);if(denied)return denied;
   params = await params;
   const { profile } = await getSessionProfile();
   if (!isAdmin(profile)) {
@@ -85,10 +86,11 @@ export async function DELETE(_request, { params }) {
     .eq("template_id", params.id)
     .eq("status", "sold")
     .limit(1);
-  if (soldLookupError) {
+  const {data: pastOrders,error: orderLookupError}=await admin.from("digital_orders").select("id").eq("template_id",params.id).limit(1);
+  if (soldLookupError || orderLookupError) {
     return NextResponse.json({ error: "Could not delete product template." }, { status: 400 });
   }
-  if ((soldItems || []).length > 0) {
+  if ((soldItems || []).length > 0 || (pastOrders||[]).length>0) {
     return NextResponse.json(
       { error: "This template has sold accounts. Archive it instead so past order credentials stay available." },
       { status: 409 }

@@ -1,4 +1,5 @@
 "use client";
+import { purchaseRequest } from "@/components/purchaseRequest";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -19,10 +20,11 @@ export default function DigitalAccountsCheckoutForm({ template, initialQuantity 
   const router = useRouter();
   const { format } = useCurrency();
   const outOfStock = template.availableCount <= 0;
+  const minimumQuantity=template.minimumQuantity||1;
   const startingQuantity = Number(initialQuantity);
   const [quantity, setQuantity] = useState(() =>
     Number.isInteger(startingQuantity) && startingQuantity > 0
-      ? String(Math.max(1, Math.min(startingQuantity, Math.max(template.availableCount, 1))))
+      ? String(Math.max(minimumQuantity, Math.min(startingQuantity, Math.max(template.availableCount, minimumQuantity))))
       : ""
   );
   const [buying, setBuying] = useState(false);
@@ -30,7 +32,7 @@ export default function DigitalAccountsCheckoutForm({ template, initialQuantity 
   const [purchased, setPurchased] = useState(null);
 
   const quantityNumber = Number(quantity);
-  const quantityIsValid = Number.isInteger(quantityNumber) && quantityNumber > 0;
+  const quantityIsValid = Number.isInteger(quantityNumber) && quantityNumber >= minimumQuantity;
   const exceedsStock = quantityIsValid && quantityNumber > template.availableCount;
   const totalNgn = useMemo(
     () => (quantityIsValid ? Math.round(template.priceNgn * quantityNumber * 100) / 100 : null),
@@ -63,7 +65,7 @@ export default function DigitalAccountsCheckoutForm({ template, initialQuantity 
 
   function setQuantityNumber(nextQuantity) {
     if (outOfStock) return;
-    const clamped = Math.max(1, Math.min(nextQuantity, template.availableCount));
+    const clamped = Math.max(minimumQuantity, Math.min(nextQuantity, template.availableCount));
     setQuantity(String(clamped));
   }
 
@@ -75,7 +77,7 @@ export default function DigitalAccountsCheckoutForm({ template, initialQuantity 
   async function handleBuy() {
     setError("");
     if (!quantityIsValid) {
-      setError("Enter how many accounts you want to buy.");
+      setError(`Enter a quantity of at least ${minimumQuantity}.`);
       return;
     }
     if (exceedsStock) {
@@ -90,7 +92,7 @@ export default function DigitalAccountsCheckoutForm({ template, initialQuantity 
     }
     setBuying(true);
     try {
-      const res = await fetch("/api/digital-accounts/orders", {
+      const res = await purchaseRequest("/api/digital-accounts/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ templateId: template.id, quantity: quantityNumber }),
@@ -157,6 +159,7 @@ export default function DigitalAccountsCheckoutForm({ template, initialQuantity 
         </div>
 
         <div className="space-y-3 p-3 sm:p-4">
+          {minimumQuantity>1&&<p className="text-xs text-gray-500">Minimum order: {minimumQuantity} accounts.</p>}
           <div className="rounded-lg bg-brand-50 px-3 py-2.5 text-sm text-brand-800 dark:bg-brand-900 dark:text-brand-200">
             <div className="flex items-center gap-2 font-bold">
               <ShieldCheck size={15} /> Private credentials
@@ -180,7 +183,7 @@ export default function DigitalAccountsCheckoutForm({ template, initialQuantity 
                 <button
                   type="button"
                   onClick={() => stepQuantity(-1)}
-                  disabled={outOfStock || !quantityIsValid || quantityNumber <= 1}
+                  disabled={outOfStock || !quantityIsValid || quantityNumber <= minimumQuantity}
                   aria-label="Decrease quantity"
                   className="inline-flex h-10 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-night-600 dark:bg-night-950 dark:text-night-300 dark:hover:border-brand-400 dark:hover:bg-night-800"
                 >
@@ -188,7 +191,7 @@ export default function DigitalAccountsCheckoutForm({ template, initialQuantity 
                 </button>
                 <input
                   type="number"
-                  min={1}
+                  min={minimumQuantity}
                   max={Math.max(template.availableCount, 1)}
                   value={quantity}
                   onChange={(e) => handleQuantityChange(e.target.value)}
@@ -210,7 +213,7 @@ export default function DigitalAccountsCheckoutForm({ template, initialQuantity 
               {!outOfStock && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {QUICK_QUANTITIES.map((value) => {
-                    const disabled = value > template.availableCount;
+                    const disabled = value < minimumQuantity || value > template.availableCount;
                     const selected = quantityIsValid && quantityNumber === value;
                     return (
                       <button

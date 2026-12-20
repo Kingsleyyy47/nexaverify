@@ -10,7 +10,7 @@
 // from "the version currently being served" and force a refresh when they
 // no longer match — this is what makes a push show up for open tabs without
 // anyone needing to manually hard-refresh (ctrl+shift+r).
-const BUILD_ID = process.env.VERCEL_GIT_COMMIT_SHA || process.env.BUILD_ID || String(Date.now());
+const BUILD_ID = "e15d4b4901ffb79ef1bf2c22";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

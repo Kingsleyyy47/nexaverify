@@ -1,6 +1,9 @@
+import {getSessionProfile,isAdmin} from "@/lib/shop-release-security";
+import ShopCheckoutRecovery from "@/components/ShopCheckoutRecovery";
 import ProductTemplateManager from "@/components/ProductTemplateManager";
 
-export default function AdminDigitalTemplatesPage() {
+export default async function AdminDigitalTemplatesPage() {
+ const {profile}=await getSessionProfile();if(!isAdmin(profile))return <div><h1>Verify administrator access</h1><a className="btn-primary" href="/admin-mfa">Verify authenticator</a></div>;
   return (
     <div className="space-y-7">
       <div>
@@ -11,7 +14,7 @@ export default function AdminDigitalTemplatesPage() {
         </p>
       </div>
 
-      <ProductTemplateManager />
+      <ProductTemplateManager /><ShopCheckoutRecovery />
     </div>
   );
 }

@@ -29,6 +29,7 @@ export default function ProductTemplateManager() {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [description, setDescription] = useState("");
+  const [shopviacloneProductId,setShopviacloneProductId]=useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
 
@@ -93,13 +94,14 @@ export default function ProductTemplateManager() {
       const res = await fetch("/api/admin/digital-accounts/templates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ categoryId, name, priceNgn: price, description }),
+        body: JSON.stringify({ categoryId, name, priceNgn: price, description,shopviacloneProductId }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not create product template");
       setName("");
       setPrice("");
       setDescription("");
+      setShopviacloneProductId("");
       await load();
     } catch (err) {
       setCreateError(err.message);
@@ -148,7 +150,7 @@ export default function ProductTemplateManager() {
   function startEdit(t) {
     setRowError("");
     setEditingId(t.id);
-    setEditState({ name: t.name, priceNgn: t.price_ngn, description: t.description || "", categoryId: t.category_id });
+    setEditState({ name: t.name, priceNgn: t.price_ngn, description: t.description || "", categoryId: t.category_id,shopviacloneProductId:t.shopviacloneProductId||"" });
   }
 
   async function saveEdit(id) {
@@ -242,6 +244,9 @@ export default function ProductTemplateManager() {
                 />
               </div>
             </div>
+            <label className="block text-xs font-semibold text-gray-500 dark:text-night-300 mt-3 mb-1" htmlFor="supplier-product-id">Shopviaclone product ID (optional)</label>
+            <input id="supplier-product-id" inputMode="numeric" pattern="[0-9]*" maxLength={18} value={shopviacloneProductId} onChange={e=>setShopviacloneProductId(e.target.value)} className={INPUT_CLASS} placeholder="Leave blank to use uploaded stock only" />
+            <p className="text-xs text-gray-400 mt-1">Used automatically when uploaded stock reaches zero. Restocking switches purchases back to uploaded stock.</p>
             {createError && <p className="text-sm text-red-600 dark:text-red-400 mt-2">{createError}</p>}
             <button type="submit" disabled={creating} className="btn-primary btn-sm mt-3">
               {creating ? "Creating…" : "+ Create Template"}
@@ -300,6 +305,8 @@ export default function ProductTemplateManager() {
                         className={INPUT_CLASS}
                       />
                     </div>
+                    <label className="block text-xs font-semibold text-gray-500 dark:text-night-300" htmlFor={`supplier-product-${t.id}`}>Shopviaclone product ID (optional)</label>
+                    <input id={`supplier-product-${t.id}`} inputMode="numeric" pattern="[0-9]*" maxLength={18} value={editState.shopviacloneProductId} onChange={e=>setEditState(s=>({...s,shopviacloneProductId:e.target.value}))} className={INPUT_CLASS} placeholder="Leave blank for uploaded stock only" />
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => saveEdit(t.id)}
@@ -320,6 +327,7 @@ export default function ProductTemplateManager() {
                         <span className="font-bold text-sm">{t.name}</span>
                         <span className="badge badge-neutral">{t.categoryName}</span>
                         <StockBadge count={t.stockCount} />
+                        {t.shopviacloneProductId && <span className="badge badge-neutral">Fallback ID: {t.shopviacloneProductId}</span>}
                         {t.archived && <span className="badge badge-neutral">Archived</span>}
                       </div>
                       <p className="text-xs text-gray-400 dark:text-night-400 mt-1 max-w-xl">

@@ -39,6 +39,7 @@ function buildCredentialsText(order, items) {
     add("Friends", item.friends_count);
     add("Login Link", item.login_link);
     add("Extra / Cookies", item.extra_data);
+    add("Account details",item.account_data);
     lines.push("");
   });
   return lines.join("\n");
@@ -132,6 +133,7 @@ export function CredentialsList({ items, compact = false }) {
     <div className={compact ? "space-y-2" : "space-y-3"}>
       {items.map((item, idx) => {
         const fields = [
+          {label:"Account details",value:item.account_data,color:"text-gray-900 dark:text-night-100"},
           { label: "Username", value: item.username, color: "text-gray-900 dark:text-night-100" },
           { label: "Password", value: item.password, color: "text-red-600 dark:text-red-400" },
           { label: "2FA Key", value: item.two_fa, color: "text-purple-600 dark:text-purple-400" },
