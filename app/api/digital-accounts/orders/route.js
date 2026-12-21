@@ -14,6 +14,8 @@ export async function POST(request) {
  const {templateId,quantity}=body,qty=Number(quantity);
  if(typeof templateId!=="string"||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(templateId))return NextResponse.json({error:"Pick a valid product."},{status:400});
  if(!["string","number"].includes(typeof quantity)||!Number.isInteger(qty)||qty<1||qty>2147483647)return NextResponse.json({error:"Enter a valid quantity."},{status:400});
+ const expected=body.expectedUnitPriceNgn;
+ if(expected!==undefined&&(typeof expected!=="number"||!Number.isFinite(expected)||expected<0||expected>9999999999.99))return NextResponse.json({error:"Refresh checkout for the current price."},{status:400});
  const admin=createAdminClient();
  const budget=await admin.rpc("shop_account_budget",{p_user_id:user.id});if(budget.error||budget.data!==true)return NextResponse.json({error:"Too many checkout requests. Try again shortly."},{status:429});
  if(!isAdmin(profile)){
@@ -22,10 +24,11 @@ export async function POST(request) {
   if(!config?.customer_visible)return NextResponse.json({error:"This isn't available yet."},{status:403});
  }
  try{
-  const result=await digitalCheckout(admin,{userId:user.id,templateId,quantity:qty,key});
+  const result=await digitalCheckout(admin,{userId:user.id,templateId,quantity:qty,key,expectedUnitPriceNgn:expected??null});
   return NextResponse.json(result.body,{status:result.status});
  }catch(error){
   const message=String(error.message||"").toLowerCase();
+  if(message.includes("price changed"))return NextResponse.json({error:"The price changed. Refresh checkout before paying."},{status:409});
   if(message.includes("insufficient balance"))return NextResponse.json({error:"Insufficient wallet balance."},{status:402});
   if(message.includes("stock"))return NextResponse.json({error:"Not enough stock left for that quantity."},{status:409});
   if(message.includes("idempotency"))return NextResponse.json({error:"Request key conflict."},{status:409});

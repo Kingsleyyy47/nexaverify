@@ -27,7 +27,8 @@ const LINKS = [
   { href: "/admin/telegram-premium", label: "Telegram Premium" },
   { href: "/admin/social-boost", label: "Social Boost" },
   { href: "/admin/digital-accounts/categories", label: "Categories" },
-  { href: "/admin/digital-accounts/category-shuffle", label: "Category Shuffle" },
+  { href: "/admin/supplier", label: "Supplier" },
+  { href: "/admin/display-order", label: "Display order" },
   { href: "/admin/digital-accounts/templates", label: "Product Templates" },
   { href: "/admin/digital-accounts/single-product", label: "Single Product" },
   { href: "/admin/digital-accounts/upload", label: "Bulk Account Upload" },
@@ -88,7 +89,7 @@ export default function AdminSidebar({ profile }) {
         {/* Floats over the page content instead of pushing it down — a
             half-width drawer anchored to the right, not a full-width strip */}
         {mobileOpen && (
-          <nav className="absolute top-full right-0 w-1/2 bg-white dark:bg-night-900 border-l border-b border-gray-200 dark:border-night-700 shadow-modal p-3 space-y-0.5">
+          <nav className="absolute top-full right-0 w-80 max-w-[90vw] max-h-[80vh] overflow-y-auto bg-white dark:bg-night-900 border-l border-b border-gray-200 dark:border-night-700 shadow-modal p-3 space-y-0.5">
             {navLinks}
             <div className="pt-2 mt-2 border-t border-gray-200 dark:border-night-700">
               <SignOutButton className="nav-link w-full" />

@@ -73,7 +73,8 @@ for (const file of files) {
     if (file.startsWith("app/api/admin/") && file.endsWith("route.js")) {
       stats.adminRoutes++; checks.push("admin guard");
       if (/if\s*\(\s*!isAuthorizedCron\(/.test(text)) problem(file, "Cron authentication must be awaited");
-      if (!/isAdmin\(profile\)/.test(text)) problem(file, "Admin route is missing its role guard");
+      const delegated=/import \{[^}]*supplierAdmin[^}]*\} from ['"]@\/lib\/supplier-admin['"]/.test(text)&&/const auth=await supplierAdmin\(request/.test(text)&&/if\(auth.response\)return auth.response/.test(text)&&/!user\|\|!isAdmin\(profile\)/.test(sources.get('lib/supplier-admin.js')||fs.readFileSync('lib/supplier-admin.js','utf8'));
+      if (!/isAdmin\(profile\)/.test(text)&&!delegated) problem(file, "Admin route is missing its role guard");
     }
   } else if (file.endsWith(".json")) {
     try { JSON.parse(text); checks.push("JSON parsed"); }

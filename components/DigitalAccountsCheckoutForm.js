@@ -95,7 +95,7 @@ export default function DigitalAccountsCheckoutForm({ template, initialQuantity 
       const res = await purchaseRequest("/api/digital-accounts/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ templateId: template.id, quantity: quantityNumber }),
+        body: JSON.stringify({ templateId: template.id, quantity: quantityNumber, expectedUnitPriceNgn: template.priceNgn }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not complete the purchase.");

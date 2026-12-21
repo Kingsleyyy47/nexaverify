@@ -1,6 +1,6 @@
 import { readObjectBody } from "@/lib/request-body.mjs";
 import { NextResponse } from "next/server";
-import { getSessionProfile, isAdmin } from "@/lib/auth";
+import { getSessionProfile, isAdmin, shopMutationGuard } from "@/lib/shop-release-security";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAllRows } from "@/lib/supabase/fetchAllRows";
 
@@ -38,6 +38,7 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const denied=shopMutationGuard(request);if(denied)return denied;
   const { profile } = await getSessionProfile();
   if (!isAdmin(profile)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -52,16 +53,7 @@ export async function POST(request) {
   }
 
   const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("digital_categories")
-    .insert({
-      name: trimmed,
-      description: description?.trim() || null,
-      logo_url: logoUrl?.trim() || null,
-      logo_url_dark: logoUrlDark?.trim() || null,
-    })
-    .select()
-    .single();
+  const {data,error}=await admin.rpc("shop_supplier_category_create",{p_name:trimmed,p_description:description?.trim()||null,p_logo:logoUrl?.trim()||null,p_logo_dark:logoUrlDark?.trim()||null});
 
   if (error) {
     const message = error.code === "23505" ? "A category with that name already exists." : "Could not create category.";

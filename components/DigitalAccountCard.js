@@ -51,6 +51,7 @@ export function CategoryBanner({ category, action, compact = false }) {
 // in, so this component only ever has one contract to satisfy.
 export function ProductCard({ template: t, logo }) {
   const { format } = useCurrency();
+  if(t.imageUrl) logo={logoUrl:t.imageUrl,logoUrlDark:t.imageUrl};
   const outOfStock = t.availableCount <= 0;
 
   return (

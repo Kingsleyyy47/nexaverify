@@ -10,7 +10,7 @@
 // from "the version currently being served" and force a refresh when they
 // no longer match — this is what makes a push show up for open tabs without
 // anyone needing to manually hard-refresh (ctrl+shift+r).
-const BUILD_ID = "d62c24e244ec5ebdc5da4e0e";
+const BUILD_ID = "4344686363535601268fe58d";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

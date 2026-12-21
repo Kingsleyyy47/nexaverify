@@ -50,6 +50,9 @@ export default async function DigitalAccountsCheckoutPage({ params, searchParams
     .eq("template_id", template.id)
     .eq("status", "available").throwOnError();
 
+  const {data:presentations,error:presentationError}=await admin.rpc("shop_supplier_presentations",{p_ids:[template.id]});
+  if(presentationError)throw presentationError;
+  const productImage=presentations?.[0]?.imageUrl;
   const requestedQty = Number(searchParams?.qty);
   const availability=await digitalAvailability(admin,[template],{[template.id]:availableCount||0});
   const initialQuantity = Number.isInteger(requestedQty) && requestedQty > 0 ? requestedQty : "";
@@ -62,8 +65,8 @@ export default async function DigitalAccountsCheckoutPage({ params, searchParams
           name: template.name,
           description: template.description,
           categoryName: category?.name || "Log",
-          logoUrl: category?.logo_url || "",
-          logoUrlDark: category?.logo_url_dark || "",
+          logoUrl: productImage || category?.logo_url || "",
+          logoUrlDark: productImage || category?.logo_url_dark || "",
           priceNgn: Number(template.price_ngn),
           ...availability[template.id],
           walletBalanceNgn: Number(profile?.balance || 0),

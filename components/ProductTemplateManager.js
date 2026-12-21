@@ -1,4 +1,5 @@
 "use client";
+import {templateEditPatch} from '@/lib/template-edit.mjs';
 
 import { useEffect, useMemo, useState } from "react";
 import { Star, Pencil, Archive, ArchiveRestore, Trash2, X, Check } from "lucide-react";
@@ -161,7 +162,8 @@ export default function ProductTemplateManager() {
     }
     setSavingId(id);
     try {
-      await patchTemplate(id, editState);
+      const patch=templateEditPatch(templates.find(t=>t.id===id),editState);
+      if(Object.keys(patch).length)await patchTemplate(id,patch);
       setEditingId(null);
       await load();
     } catch (err) {
@@ -306,7 +308,7 @@ export default function ProductTemplateManager() {
                       />
                     </div>
                     <label className="block text-xs font-semibold text-gray-500 dark:text-night-300" htmlFor={`supplier-product-${t.id}`}>Shopviaclone product ID (optional)</label>
-                    <input id={`supplier-product-${t.id}`} inputMode="numeric" pattern="[0-9]*" maxLength={18} value={editState.shopviacloneProductId} onChange={e=>setEditState(s=>({...s,shopviacloneProductId:e.target.value}))} className={INPUT_CLASS} placeholder="Leave blank for uploaded stock only" />
+                    <input id={`supplier-product-${t.id}`} inputMode="numeric" pattern="[0-9]*" maxLength={18} disabled={t.supplierManaged} title={t.supplierManaged?"Manage imported products on the Supplier page":""} value={editState.shopviacloneProductId} onChange={e=>setEditState(s=>({...s,shopviacloneProductId:e.target.value}))} className={INPUT_CLASS} placeholder="Leave blank for uploaded stock only" />
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => saveEdit(t.id)}
@@ -327,6 +329,7 @@ export default function ProductTemplateManager() {
                         <span className="font-bold text-sm">{t.name}</span>
                         <span className="badge badge-neutral">{t.categoryName}</span>
                         <StockBadge count={t.stockCount} />
+                        {t.supplierManaged && <a className="text-primary-600 underline" href="/admin/supplier">Manage supplier import</a>}
                         {t.shopviacloneProductId && <span className="badge badge-neutral">Fallback ID: {t.shopviacloneProductId}</span>}
                         {t.archived && <span className="badge badge-neutral">Archived</span>}
                       </div>

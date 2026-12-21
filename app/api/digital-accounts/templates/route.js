@@ -1,3 +1,4 @@
+import {presentTemplates} from "@/lib/catalog-presentation.mjs";
 import { fetchAllRows } from "@/lib/supabase/fetchAllRows";
 import { CustomerResponse as NextResponse } from "@/lib/customer-response";
 import { getSessionProfile, isAdmin } from "@/lib/auth";
@@ -78,9 +79,9 @@ export async function GET(request) {
   }
 
   const availability=await digitalAvailability(admin,templates,stockCountByTemplate);
-  const withStock = (templates || [])
-    .map((t) => ({ ...t, ...availability[t.id] }))
-    .sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));
+  const {data:presentations,error}=await admin.rpc("shop_supplier_presentations",{p_ids:ids});
+  if(error)throw error;
+  const withStock=presentTemplates(templates,availability,presentations||[]);
 
   return NextResponse.json({ templates: withStock });
 }

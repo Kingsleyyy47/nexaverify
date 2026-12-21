@@ -34,8 +34,11 @@ export async function GET() {
     stockCountByTemplate[c.template_id] = Number(c.available_count);
   }
 
+  const {data:managed,error:managedError}=await admin.rpc("shop_supplier_managed_ids");
+  if(managedError)throw managedError;
   const withExtras = (templates || []).map((t) => ({
     ...t,
+    supplierManaged:(managed||[]).includes(t.id),
     categoryName: categoryById[t.category_id] || "Uncategorized",
     stockCount: stockCountByTemplate[t.id] || 0,
     shopviacloneProductId: mappings.find(m=>m.template_id===t.id)?.supplier_product_id || "",
